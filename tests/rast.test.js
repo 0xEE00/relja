@@ -242,6 +242,31 @@ test('13. Merenja ostaju sačuvana posle ponovnog otvaranja aplikacije', async t
   has(again.text('#gKpis'), '63,0 cm');
 });
 
+test('13. Merenja preživljavaju staru verziju aplikacije koja ih ne poznaje', async t => {
+  const app = await start(t);
+  await app.addMeasure({ daysAgo: 1, kg: '6,18' });
+  await app.addMeasure({ kg: '6,84' });
+  app.click(app.rows()[1]); // jučerašnje merenje se briše
+  app.click('#mDel');
+  app.click('#mDel');
+  await app.settle();
+  // Stara verzija odbacuje nepoznat tip zapisa i prepisuje bazu i rezervnu kopiju bez merenja.
+  const storage = { ...app.storage(), 'relja-backup': '[]' };
+  const again = await start(t, { storage });
+  again.tab('growth');
+  has(again.text('#gKpis'), '6,84 kg');
+  assert.equal(again.rows().length, 1, 'obrisano merenje se ne vraća');
+});
+
+test('11. Naknadni unos se poredi i sa sledećim merenjem', async t => {
+  const app = await start(t);
+  await app.addMeasure({ kg: '6,84', cm: '63' });
+  await app.addMeasure({ daysAgo: 35, cm: '95' }); // greška u kucanju: 95 umesto 59,5
+  assert.equal(app.rows().length, 1);
+  has(app.text('#mHint'), 'veća');
+  has(app.text('#mOk'), 'Ipak sačuvaj');
+});
+
 test('14. Izvoz merenja u Excel sadrži vrednosti i promene', async t => {
   const app = await startWithAll(t);
   const files = app.captureFiles();
@@ -306,6 +331,8 @@ test('15. Merenja se ne šalju u Google tabelu i sinhronizacija ih ne briše', a
   assert.ok(!(app.storage()['relja-queue'] || '').includes('measure'));
   app.tab('growth');
   has(app.text('#gKpis'), '6,84 kg');
+  app.tab('stats');
+  has(app.text('#dbInfo'), 'Merenja su samo na ovom uređaju');
 });
 
 test('15. Dnevna statistika u Excelu ne počinje od datuma prvog merenja', async t => {
