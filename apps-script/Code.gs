@@ -3,7 +3,14 @@
 // Porodični kod i ID tabele nisu u ovom fajlu, nego u Project Settings → Script Properties:
 //   KEY       porodični kod
 //   SHEET_ID  ID Google tabele
-const HEAD = ['ID', 'Tip', 'Početak', 'Kraj', 'Trajanje (min)', 'start_ms', 'end_ms', 'izmenjeno'];
+//
+// Posle svake izmene ovog fajla: Deploy → Manage deployments → Edit → Version: New version → Deploy
+// (ne "New deployment", da adresa web app-a ostane ista).
+
+// Verzija koju skripta javlja aplikaciji. 2: tip zapisa „Merenje" (težina u gramima, visina u cm).
+// Aplikacija šalje merenja samo skripti koja javi verziju 2 ili veću.
+const VERSION = 2;
+const HEAD = ['ID', 'Tip', 'Početak', 'Kraj', 'Trajanje (min)', 'start_ms', 'end_ms', 'izmenjeno', 'Težina (g)', 'Visina (cm)'];
 const NCOL = HEAD.length;
 
 function prop_(name) {
@@ -20,6 +27,8 @@ function sheet_() {
     s.getRange(1, 1, 1, NCOL).setValues([HEAD]).setFontWeight('bold');
     s.setFrozenRows(1);
     s.getRange('C:D').setNumberFormat('dd.MM.yyyy HH:mm');
+  } else if (s.getLastColumn() < NCOL) {
+    s.getRange(1, 1, 1, NCOL).setValues([HEAD]).setFontWeight('bold'); // tabela iz starije verzije: dopuni zaglavlje
   }
   return s;
 }
@@ -38,7 +47,7 @@ function denied_(k) {
 function doGet(e) {
   const err = denied_(e && e.parameter && e.parameter.k);
   if (err) return out_({ ok: false, err: err });
-  return out_({ ok: true, events: list_() });
+  return out_({ ok: true, v: VERSION, events: list_() });
 }
 
 function doPost(e) {
@@ -49,7 +58,11 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try { apply_(Array.isArray(b.ops) ? b.ops : []); } finally { lock.releaseLock(); }
-  return out_({ ok: true, events: list_() });
+  return out_({ ok: true, v: VERSION, events: list_() });
+}
+
+function pos_(v) {
+  return v != null && v !== '' && isFinite(v) && Number(v) > 0;
 }
 
 function list_() {
@@ -60,6 +73,12 @@ function list_() {
     const id = String(r[0]);
     if (r[1] === 'Podoj') return { id: id, type: 'feed', t: Number(r[5]) };
     if (r[1] === 'Kakio') return { id: id, type: 'poop', t: Number(r[5]) };
+    if (r[1] === 'Merenje') {
+      const m = { id: id, type: 'measure', t: Number(r[5]) };
+      if (pos_(r[8])) m.g = Number(r[8]);
+      if (pos_(r[9])) m.cm = Number(r[9]);
+      return m;
+    }
     return { id: id, type: 'sleep', start: Number(r[5]), end: (r[6] === '' || r[6] === null) ? null : Number(r[6]) };
   });
 }
@@ -68,15 +87,20 @@ function valid_(ev) {
   if (!ev || typeof ev.id !== 'string' || !ev.id) return false;
   if (ev.type === 'feed' || ev.type === 'poop') return isFinite(ev.t);
   if (ev.type === 'sleep') return isFinite(ev.start) && (ev.end == null || isFinite(ev.end));
+  if (ev.type === 'measure') return isFinite(ev.t) && (pos_(ev.g) || pos_(ev.cm));
   return false;
 }
 
 function row_(ev) {
+  if (ev.type === 'measure') {
+    const t = Number(ev.t);
+    return [ev.id, 'Merenje', new Date(t), '', '', t, '', new Date(), pos_(ev.g) ? Number(ev.g) : '', pos_(ev.cm) ? Number(ev.cm) : ''];
+  }
   const f = ev.type !== 'sleep';
   const st = Number(f ? ev.t : ev.start);
   const en = f || ev.end == null ? '' : Number(ev.end);
   return [ev.id, ev.type === 'feed' ? 'Podoj' : ev.type === 'poop' ? 'Kakio' : 'Spavanje', new Date(st), en === '' ? '' : new Date(en),
-    en === '' ? '' : Math.round((en - st) / 60000), st, en, new Date()];
+    en === '' ? '' : Math.round((en - st) / 60000), st, en, new Date(), '', ''];
 }
 
 function apply_(ops) {

@@ -106,6 +106,22 @@ test('4. Merenja uneta pre ažuriranja skripte stižu u tabelu pri prvoj sinhron
   has(b.text('#gKpis'), '+660 g · +10,7 %');
 });
 
+test('4. Merenje koje tabela ne sačuva ostaje na telefonu i ne šalje se u krug', async t => {
+  // Skripta javlja da podržava merenja, ali ih ne vraća (npr. neuspeo upis).
+  const posts = [];
+  const fetch = async (url, opts = {}) => {
+    if (opts.method === 'POST') posts.push(String(opts.body));
+    return { json: async () => ({ ok: true, v: 2, events: [] }) };
+  };
+  const a = await open({ storage: { 'relja-key': KEY }, fetch });
+  t.after(() => a.close());
+  await a.settle(ROUND);
+  await a.addMeasure({ kg: '6,84' });
+  await a.settle(2500);
+  assert.equal(a.rows().length, 1, 'merenje nije izgubljeno');
+  assert.ok(posts.length <= 2, `previše slanja: ${posts.length}`);
+});
+
 test('6. Podoj, san i kakanje se preko nove skripte sinhronizuju kao i do sada', async t => {
   const server = createServer();
   const a = await phone(t, server);
