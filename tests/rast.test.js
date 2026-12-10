@@ -308,6 +308,20 @@ test('15. Merenja se ne šalju u Google tabelu i sinhronizacija ih ne briše', a
   has(app.text('#gKpis'), '6,84 kg');
 });
 
+test('15. Dnevna statistika u Excelu ne počinje od datuma prvog merenja', async t => {
+  const app = await start(t);
+  await app.addMeasure({ daysAgo: 97, kg: '3,45' }); // npr. težina na rođenju, pre prvog podoja u aplikaciji
+  app.tab('home');
+  app.click('#tFeed');
+  await app.settle();
+  const files = app.captureFiles();
+  app.tab('stats');
+  app.click('#exDays');
+  const lines = files[0].text.replace(/^﻿/, '').split('\r\n');
+  assert.equal(lines.length, 2, 'samo zaglavlje i današnji dan');
+  assert.ok(lines[1].startsWith('10.12.2026.'), lines[1]);
+});
+
 test('15. Podoj, statistika i dnevnik rade kao i do sada', async t => {
   const app = await start(t);
   app.click('#tFeed');
