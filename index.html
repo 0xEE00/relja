@@ -20,7 +20,7 @@
   --feed:#f3a860;--feedbg:#35271b;--feedtx:#ffcf9e;
   --sleep:#a29ef7;--sleepbg:#23234a;--sleeptx:#cfcdff;--sleepon:#6d67e6;
   --wake:#f2cf5b;--poop:#8fd19e;--poopbg:#1d2b22;--pooptx:#b9e8c4;
-  --bad:#f07373;--r:22px;
+  --bad:#f07373;--wt:#62b8e8;--ht:#e88bb4;--r:22px;
 }
 @media (prefers-color-scheme: light){:root{
   --bg:#f6f4ef;--card:#ffffff;--card2:#eeebe4;--line:#e4e0d7;
@@ -28,7 +28,7 @@
   --feed:#c96d14;--feedbg:#fbe8d4;--feedtx:#9a4f07;
   --sleep:#5a54d6;--sleepbg:#e7e5fb;--sleeptx:#3f39b8;--sleepon:#5a54d6;
   --wake:#a87d00;--poop:#2f8a4a;--poopbg:#e2f2e6;--pooptx:#246b39;
-  --bad:#d23c3c;
+  --bad:#d23c3c;--wt:#1b7fb8;--ht:#b8407a;
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -98,6 +98,10 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu);
 .kpi .k{font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}
 .kpi .v{font-size:20px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
 .kpi .v small{font-size:13px;font-weight:500;color:var(--mu)}
+.kpi .d{font-size:12.5px;color:var(--mu);margin-top:3px;font-variant-numeric:tabular-nums}
+.kpi .d b{font-size:14px;font-weight:650;color:var(--tx)}
+.kpi .d b.up{color:var(--pooptx)}.kpi .d b.dn{color:var(--feedtx)}
+.nw{white-space:nowrap}
 
 /* Statistika */
 .seg{display:flex;background:var(--card);border-radius:12px;padding:3px;margin:2px 0 14px}
@@ -121,6 +125,15 @@ tr.today td{color:var(--mu)}
 .btn.del{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 1.5px var(--bad)}
 .btn.del.arm{background:var(--bad);color:#fff;box-shadow:none}
 .note{font-size:13px;color:var(--mu);margin:8px 4px 0}
+.note.warn{color:var(--feedtx);font-weight:600}
+
+/* Rast */
+.none{margin:0;padding:28px 0;text-align:center;color:var(--mu);font-size:14px}
+#gTbl tr{cursor:pointer}
+#gTbl td{vertical-align:top;padding:10px 2px}
+#gTbl td.empty{text-align:center;cursor:default}
+#gTbl b{font-weight:650}
+#gTbl small{display:block;color:var(--mu);font-size:12px;margin-top:1px}
 
 /* Donji meni */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg);
@@ -155,7 +168,8 @@ nav.tabs button.on .ti{filter:none;opacity:1}
 .field{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);margin-top:14px}
 .field+.field{margin-top:0}
 .field label{color:var(--mu)}
-input[type=time],input[type=datetime-local]{font:inherit;font-size:17px;background:var(--card2);color:var(--tx);border:0;border-radius:10px;padding:9px 10px;min-width:0;-webkit-user-select:text;user-select:text}
+input[type=time],input[type=datetime-local],input[type=date],input.txt{font:inherit;font-size:17px;background:var(--card2);color:var(--tx);border:0;border-radius:10px;padding:9px 10px;min-width:0;-webkit-user-select:text;user-select:text}
+input.txt{width:7em;text-align:right}
 .row{display:flex;gap:10px;margin-top:14px}.row .btn{margin:0}
 </style>
 </head>
@@ -229,12 +243,29 @@ input[type=time],input[type=datetime-local]{font:inherit;font-size:17px;backgrou
     <input type="file" id="imFile" accept="application/json,.json" hidden>
     <p class="note" id="dbInfo"></p>
   </section>
+
+  <!-- RAST -->
+  <section id="v-growth" class="view">
+    <header class="top"><h1>Rast</h1></header>
+    <button class="btn pri" id="mAdd" style="margin:0 0 12px">+ Novo merenje</button>
+    <div class="kpis" id="gKpis"></div>
+    <p class="note" id="gNote"></p>
+    <div class="card"><h3>Težina</h3><div class="cap" id="capW"></div><div id="chW"></div></div>
+    <div class="card"><h3>Visina</h3><div class="cap" id="capH"></div><div id="chH"></div></div>
+    <div class="card">
+      <h3>Merenja</h3>
+      <div class="cap">Dodir na merenje — ispravka ili brisanje</div>
+      <table><thead><tr><th>Datum</th><th>Težina</th><th>Visina</th></tr></thead><tbody id="gTbl"></tbody></table>
+    </div>
+    <button class="btn" id="exGrowth" style="margin-top:12px">⬇︎ Izvoz u Excel (merenja)</button>
+  </section>
 </main>
 
 <nav class="tabs">
   <button data-view="home" class="on"><span class="ti">🏠</span>Početna</button>
   <button data-view="log"><span class="ti">📅</span>Dnevnik</button>
   <button data-view="stats"><span class="ti">📊</span>Statistika</button>
+  <button data-view="growth"><span class="ti">📏</span>Rast</button>
 </nav>
 
 <div id="toast"><div class="msg"></div><button hidden>Poništi</button></div>
@@ -282,15 +313,21 @@ const store={
     if(!list.length){ // obnova iz rezervne kopije ako je IndexedDB prazan
       try{const b=JSON.parse(localStorage.getItem('relja-backup')||'[]');if(Array.isArray(b)&&b.length){list=b;await this.op(s=>b.forEach(e=>s.put(e)));}}catch(e){}
     }
-    return list.filter(valid);
+    list=list.filter(valid);
+    try{const ids=new Set(list.map(e=>e.id)),lost=JSON.parse(localStorage.getItem('relja-measures')||'[]').filter(e=>valid(e)&&e.type==='measure'&&!ids.has(e.id));
+      if(lost.length){list.push(...lost);await this.op(s=>lost.forEach(e=>s.put(e)));}}catch(e){} // vrati merenja koja je starija verzija izbacila
+    return list;
   },
   async put(e){await this.op(s=>s.put(e));mirror();},
   async del(id){await this.op(s=>s.delete(id));mirror();},
   async replaceAll(arr){await this.op(s=>{s.clear();arr.forEach(e=>s.put(e));});mirror();},
   async putMany(arr){await this.op(s=>arr.forEach(e=>s.put(e)));mirror();}
 };
-function mirror(){try{localStorage.setItem('relja-backup',JSON.stringify(events));}catch(e){}}
-function valid(e){return e&&typeof e.id==='string'&&(((e.type==='feed'||e.type==='poop')&&isFinite(e.t))||(e.type==='sleep'&&isFinite(e.start)&&(e.end==null||isFinite(e.end))));}
+// Merenja imaju i svoju kopiju: starija verzija aplikacije ne poznaje tip measure i prepisala bi bazu bez njih.
+function mirror(){try{localStorage.setItem('relja-backup',JSON.stringify(events));localStorage.setItem('relja-measures',JSON.stringify(events.filter(e=>e.type==='measure')));}catch(e){}}
+const pos=v=>v!=null&&v!==''&&isFinite(v)&&Number(v)>0;
+function valid(e){return e&&typeof e.id==='string'&&(((e.type==='feed'||e.type==='poop')&&isFinite(e.t))||(e.type==='sleep'&&isFinite(e.start)&&(e.end==null||isFinite(e.end)))
+  ||(e.type==='measure'&&isFinite(e.t)&&(pos(e.g)||pos(e.cm))));}
 
 /* ---------- model ---------- */
 const tOf=e=>e.type==='sleep'?e.start:e.t;
@@ -298,6 +335,7 @@ const poops=()=>events.filter(e=>e.type==='poop');
 const sortEv=()=>events.sort((a,b)=>tOf(a)-tOf(b));
 const feeds=()=>events.filter(e=>e.type==='feed');
 const sleeps=()=>events.filter(e=>e.type==='sleep');
+const measures=()=>events.filter(e=>e.type==='measure'); // {id,type:'measure',t,g?,cm?} — g: težina u gramima, cm: visina
 function openSleep(){const o=sleeps().filter(e=>e.end==null);return o.length?o[o.length-1]:null;}
 function lastFeed(now){const f=feeds().filter(e=>e.t<=now);return f.length?f[f.length-1]:null;}
 function lastPoop(now){const f=poops().filter(e=>e.t<=now);return f.length?f[f.length-1]:null;}
@@ -305,10 +343,15 @@ function lastClosedSleep(){let best=null;for(const e of sleeps())if(e.end!=null&
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function prevFeedMap(){const m={};let prev=null;for(const e of feeds()){m[e.id]=prev;prev=e;}return m;}
 
-async function addEv(e){events.push(e);sortEv();render();await store.put(e);qPush({op:'put',ev:{...e}});}
-async function removeEv(id){events=events.filter(e=>e.id!==id);render();await store.del(id);qPush({op:'del',id});}
+// Merenja (težina, visina) idu u Google tabelu tek kada skripta tabele bude čuvala polja g i cm.
+// Do tada ostaju na uređaju i u rezervnoj kopiji, a sinhronizacija ih ne dira.
+const CLOUD_MEASURE=false;
+const cloudOk=e=>e.type!=='measure'||CLOUD_MEASURE;
+
+async function addEv(e){events.push(e);sortEv();render();await store.put(e);if(cloudOk(e))qPush({op:'put',ev:{...e}});}
+async function removeEv(id){const old=events.find(e=>e.id===id);events=events.filter(e=>e.id!==id);render();await store.del(id);if(!old||cloudOk(old))qPush({op:'del',id});}
 async function saveEv(e){const i=events.findIndex(x=>x.id===e.id);if(i>=0)events[i]=e;else events.push(e);
-  sortEv();render();await store.put(e);qPush({op:'put',ev:{...e}});}
+  sortEv();render();await store.put(e);if(cloudOk(e))qPush({op:'put',ev:{...e}});}
 
 /* ---------- sinhronizacija sa Google tabelom ---------- */
 const API='https://script.google.com/macros/s/AKfycbyId7lav6_xZWR-6t0lDGfmcyTHNab5f9wo14jVUliV57D_y4gSuDSihdU46JX0MbWs/exec';
@@ -349,15 +392,17 @@ async function sync(){
 }
 async function applyServer(list){
   list=list.filter(valid);
-  const flag='relja-merged-'+KEY;
-  if(!lsGet(flag)){ // prvo povezivanje: zapisi koji postoje samo na ovom uređaju idu u tabelu
-    const ids=new Set(list.map(e=>e.id));
-    const extra=events.filter(e=>!ids.has(e.id)&&!queue.some(o=>o.op==='put'&&o.ev.id===e.id));
-    lsSet(flag,'1');
+  const ids=new Set(list.map(e=>e.id));
+  const pushLocal=(flag,pick)=>{ // jednom po uređaju: zapisi koji postoje samo ovde idu u tabelu
+    if(lsGet(flag))return;lsSet(flag,'1');
+    const extra=events.filter(e=>pick(e)&&!ids.has(e.id)&&!queue.some(o=>o.op==='put'&&o.ev.id===e.id));
     if(extra.length){extra.forEach(e=>queue.push({op:'put',ev:{...e}}));saveQueue();syncAgain=true;}
-  }
+  };
+  pushLocal('relja-merged-'+KEY,cloudOk); // prvo povezivanje
+  if(CLOUD_MEASURE)pushLocal('relja-merged-m-'+KEY,e=>e.type==='measure'); // kada se uključi slanje merenja
   const map=new Map(list.map(e=>[e.id,e]));
   for(const op of queue){if(op.op==='put')map.set(op.ev.id,{...op.ev});else map.delete(op.id);}
+  if(!CLOUD_MEASURE)for(const e of measures())map.set(e.id,e); // tabela ne zna za merenja — ostaju lokalna
   events=[...map.values()];sortEv();render();await store.replaceAll(events);
 }
 function cloudSheet(){
@@ -444,14 +489,14 @@ function editSheet(e){
 function addForDaySheet(){
   const base=logDay===startOfDay(Date.now())?Date.now():logDay+12*HOUR;
   openSheet(`<h3>Novi zapis — ${esc(dayLabel(logDay))}</h3>
-    <div class="grid3"><button class="chip on" data-k="feed">🍼 Podoj</button><button class="chip" data-k="sleep">😴 Spavanje</button><button class="chip" data-k="poop">💩 Kakio</button></div>
+    <div class="grid3" style="grid-template-columns:1fr 1fr"><button class="chip on" data-k="feed">🍼 Podoj</button><button class="chip" data-k="sleep">😴 Spavanje</button><button class="chip" data-k="poop">💩 Kakio</button><button class="chip" data-k="measure">📏 Merenje</button></div>
     <div class="field"><label id="aL1">Vreme</label><input type="datetime-local" id="a1" value="${toLocalInput(base)}"></div>
     <div class="field" id="aF2" hidden><label>Probudio se</label><input type="datetime-local" id="a2" value="${toLocalInput(base+HOUR)}"></div>
     <button class="btn pri" id="aOk">Dodaj</button>`);
   let k='feed';const chips=$('#sheetBody').querySelectorAll('[data-k]');
   const upd=()=>{chips.forEach(c=>c.style.background=c.dataset.k===k?'var(--sleepon)':'');chips.forEach(c=>c.style.color=c.dataset.k===k?'#fff':'');
     $('#aF2').hidden=k!=='sleep';$('#aL1').textContent=k==='sleep'?'Zaspao':'Vreme';};
-  chips.forEach(c=>c.onclick=()=>{k=c.dataset.k;upd();});upd();
+  chips.forEach(c=>c.onclick=()=>{if(c.dataset.k==='measure')return measureSheet(null,logDay);k=c.dataset.k;upd();});upd();
   $('#aOk').onclick=()=>{
     const lim=Date.now()+MIN,a=fromLocalInput($('#a1').value);
     if(!a||a>lim)return toast('Proverite vreme');
@@ -466,16 +511,17 @@ function addForDaySheet(){
 /* ---------- prikaz zapisa ---------- */
 let WW=null;
 function li(e,now,pm){
-  if(e.type==='poop')return `<li data-id="${e.id}"><span class="i">💩</span><div class="m"><div class="a">${hm(e.t)}</div><div class="b">Kakio</div></div><span class="chev">›</span></li>`;
+  if(e.type==='measure')return `<li data-id="${esc(e.id)}"><span class="i">📏</span><div class="m"><div class="a">${mText(e)}</div><div class="b">Merenje</div></div><span class="chev">›</span></li>`;
+  if(e.type==='poop')return `<li data-id="${esc(e.id)}"><span class="i">💩</span><div class="m"><div class="a">${hm(e.t)}</div><div class="b">Kakio</div></div><span class="chev">›</span></li>`;
   if(e.type==='feed'){
     const p=pm[e.id];const gap=p?`razmak ${dur(e.t-p.t)}`:'';
-    return `<li data-id="${e.id}"><span class="i">🍼</span><div class="m"><div class="a">${hm(e.t)}</div><div class="b">Podoj${gap?' · '+gap:''}</div></div><span class="chev">›</span></li>`;
+    return `<li data-id="${esc(e.id)}"><span class="i">🍼</span><div class="m"><div class="a">${hm(e.t)}</div><div class="b">Podoj${gap?' · '+gap:''}</div></div><span class="chev">›</span></li>`;
   }
   const open=e.end==null,end=open?now:e.end,w=WW&&WW[e.id];
-  return `<li data-id="${e.id}"><span class="i">😴</span><div class="m"><div class="a">${hm(e.start)} – ${open?'…':hm(e.end)}</div><div class="b">${open?'Spava sada':'San'}${w?' · pre toga budan '+dur(w):''}</div></div><span class="r">${dur(end-e.start)}</span><span class="chev">›</span></li>`;
+  return `<li data-id="${esc(e.id)}"><span class="i">😴</span><div class="m"><div class="a">${hm(e.start)} – ${open?'…':hm(e.end)}</div><div class="b">${open?'Spava sada':'San'}${w?' · pre toga budan '+dur(w):''}</div></div><span class="r">${dur(end-e.start)}</span><span class="chev">›</span></li>`;
 }
-function bindList(el){el.onclick=ev=>{const l=ev.target.closest('li[data-id]');if(!l)return;const e=events.find(x=>x.id===l.dataset.id);if(e)editSheet(e);};}
-bindList($('#homeList'));bindList($('#dayList'));
+function bindList(el){el.onclick=ev=>{const l=ev.target.closest('[data-id]');if(!l)return;const e=events.find(x=>x.id===l.dataset.id);if(e)(e.type==='measure'?measureSheet:editSheet)(e);};}
+bindList($('#homeList'));bindList($('#dayList'));bindList($('#gTbl'));
 
 /* ---------- POČETNA ---------- */
 function renderHome(now){
@@ -586,11 +632,160 @@ function renderStats(now){
   barChart($('#chWake'),$('#capWake'),days,d=>d.wakeTotal?d.wakeTotal/HOUR:null,v=>(Math.round(v*10)/10).toString().replace('.',','),wakeCol,'h',
     d=>`budan ukupno ${dur(d.wakeTotal)}`+(d.wakes?` · ${d.wakes} ${d.wakes===1?'prozor':'prozora'}, prosečno ${dur(d.avgWake)}`:''));
   $('#tbl').innerHTML=days.slice().reverse().map(d=>`<tr class="${d.today?'today':''}"><td>${d.today?'Danas':`${DAYN[new Date(d.ds).getDay()]} ${new Date(d.ds).getDate()}.`}</td><td>${d.hasData?d.feeds:'—'}</td><td>${durS(d.avgGap)}</td><td>${d.hasData?durS(d.sleepMs):'—'}</td><td>${durS(d.longest)}</td><td>${d.wakeTotal?durS(d.wakeTotal):'—'}</td><td>${d.hasData?d.poops:'—'}</td></tr>`).join('');
-  $('#dbInfo').textContent=`U bazi: ${feeds().length} podoja, ${sleeps().length} spavanja, ${poops().length} kakanja. `+(hasCloud()?'Podaci su u Google tabeli i na ovom uređaju.':'Podaci su samo na ovom uređaju — povežite Google tabelu.');
+  $('#dbInfo').textContent=`U bazi: ${feeds().length} podoja, ${sleeps().length} spavanja, ${poops().length} kakanja, ${measures().length} merenja. `+(hasCloud()?'Podaci su u Google tabeli i na ovom uređaju.'+(!CLOUD_MEASURE&&measures().length?' Merenja su samo na ovom uređaju i u rezervnoj kopiji.':''):'Podaci su samo na ovom uređaju — povežite Google tabelu.');
 }
 $('#seg').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;statN=+b.dataset.n;
   $('#seg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
   $('#capSleep').textContent=$('#capFeed').textContent='Dodirni stubić za detalje';render();};
+
+/* ---------- RAST: težina i visina ---------- */
+const DAY=24*HOUR;
+const nf=(v,d)=>Number(v).toFixed(d).replace('.',',');
+const sg=d=>d>0?'+':d<0?'−':'';
+const dana=n=>`${n} ${n%10===1&&n%100!==11?'dan':'dana'}`;
+function dM(t){const d=new Date(t);return dShort(t)+(d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+'.':'');}
+const GROW={
+  g:{name:'Težina',unit:'kg',color:'--wt',dec:2,chart:v=>v/1000,fmt:v=>nf(v/1000,2)+' kg',
+    dfmt:d=>sg(d)+(Math.abs(d)>=1000?nf(Math.abs(d)/1000,2)+' kg':Math.round(Math.abs(d))+' g'),
+    rate:p=>{const r=Math.round(p.d/p.days);return (r<0?'−':'')+Math.abs(r)+' g/dan';}},
+  cm:{name:'Visina',unit:'cm',color:'--ht',dec:1,chart:v=>v,fmt:v=>nf(v,1)+' cm',
+    dfmt:d=>sg(d)+nf(Math.abs(d),1)+' cm',
+    rate:p=>{if(p.days<7)return '';const r=Math.round(p.d/p.days*300)/10;return (r<0?'−':'')+nf(Math.abs(r),1)+' cm/mesec';}} // mesec = 30 dana
+};
+const mText=e=>[pos(e.g)&&GROW.g.fmt(e.g),pos(e.cm)&&GROW.cm.fmt(e.cm)].filter(Boolean).join(' · ');
+// Merenja jedne veličine ('g' ili 'cm') po redu, svako sa promenom u odnosu na prethodno merenje te veličine
+function mSeries(k){
+  const out=[];let prev=null;
+  for(const e of measures()){
+    if(!pos(e[k]))continue;
+    const p={id:e.id,t:e.t,v:Number(e[k]),prev};
+    if(prev){p.d=p.v-prev.v;p.pct=p.d/prev.v*100;p.days=Math.round((startOfDay(p.t)-startOfDay(prev.t))/DAY);}
+    out.push(p);prev=p;
+  }
+  return out;
+}
+const mPct=p=>sg(p.d)+nf(Math.abs(p.pct),1)+' %';
+const mChange=(k,p)=>`${GROW[k].dfmt(p.d)} · ${mPct(p)}`;
+function mSpan(k,p){if(p.days<1)return 'isti dan';const r=GROW[k].rate(p);return 'za '+dana(p.days)+(r?' · '+r:'');}
+const mCap=(k,p)=>`${dM(p.t)}: ${GROW[k].fmt(p.v)} · `+(p.prev?`${GROW[k].dfmt(p.d)} (${mPct(p)}) ${mSpan(k,p)}`:'prvo merenje');
+
+function parseNum(s){s=String(s).trim().replace(/\s/g,'').replace(',','.');if(!s)return null;return /^\d+(\.\d+)?$/.test(s)?Number(s):NaN;}
+function measureSheet(e,day){
+  const now=Date.now(),base=e?e.t:(day!=null&&day!==startOfDay(now)?day+12*HOUR:now);
+  const last=k=>{const S=mSeries(k);return S.length?`${GROW[k].fmt(S[S.length-1].v)} (${dM(S[S.length-1].t)})`:'';};
+  const prevTxt=[last('g'),last('cm')].filter(Boolean).join(', ');
+  const hint=e?'':'Dovoljno je upisati jedno od dva.'+(prevTxt?` Poslednje: ${prevTxt}.`:'');
+  const inVal=v=>pos(v)?String(Number(v)).replace('.',','):'';
+  openSheet(`<h3>📏 ${e?'Merenje':'Novo merenje'}</h3>
+    <div class="field"><label for="mD">Datum</label><input type="date" id="mD" value="${toLocalInput(base).slice(0,10)}" max="${toLocalInput(now).slice(0,10)}"></div>
+    <div class="field"><label for="mW">Težina (kg)</label><input class="txt" type="text" inputmode="decimal" id="mW" placeholder="6,84" autocomplete="off" value="${e?inVal(e.g/1000):''}"></div>
+    <div class="field"><label for="mH">Visina (cm)</label><input class="txt" type="text" inputmode="decimal" id="mH" placeholder="63,5" autocomplete="off" value="${e?inVal(e.cm):''}"></div>
+    <p class="note" id="mHint">${esc(hint)}</p>
+    <div class="row">${e?'<button class="btn del" id="mDel">Obriši</button>':''}<button class="btn pri" id="mOk">Sačuvaj</button></div>`);
+  const ok=$('#mOk'),hintEl=$('#mHint'),del=$('#mDel');let armed=false;
+  const disarm=()=>{if(!armed)return;armed=false;ok.textContent='Sačuvaj';hintEl.classList.remove('warn');hintEl.textContent=hint;};
+  ['#mD','#mW','#mH'].forEach(s=>$(s).oninput=disarm);
+  ok.onclick=()=>{
+    const w=parseNum($('#mW').value),h=parseNum($('#mH').value);
+    if(w===null&&h===null)return toast('Upišite težinu ili visinu');
+    let g=null,cm=null;
+    if(w!==null){g=Math.round(w>=200?w:w*1000); // 200 i više = upisano u gramima
+      if(!(g>=500&&g<=40000))return toast('Proverite težinu — u kilogramima, npr. 6,84');}
+    if(h!==null){cm=Math.round(h*10)/10;if(!(cm>=20&&cm<=150))return toast('Proverite visinu — u centimetrima, npr. 63,5');}
+    const today=startOfDay(Date.now()),ds=fromLocalInput($('#mD').value+'T00:00');
+    if(ds==null||isNaN(ds))return toast('Proverite datum');
+    if(ds>today)return toast('Datum ne može biti u budućnosti');
+    const t=e&&startOfDay(e.t)===ds?e.t:(ds===today?Date.now():ds+12*HOUR);
+    if(!armed){ // neuobičajen unos: traži potvrdu, ne zabranjuje
+      const before=k=>{let b=null;for(const p of mSeries(k))if(p.id!==(e&&e.id)&&p.t<t)b=p;return b;};
+      const pw=g!=null&&before('g'),ph=cm!=null&&before('cm'),warn=[];
+      if(pw){const pct=Math.abs(g-pw.v)/pw.v*100,days=Math.round((ds-startOfDay(pw.t))/DAY);
+        if((pct>25&&days<=14)||g<pw.v*0.9)warn.push(`Težina se razlikuje ${nf(pct,0)} % od prethodnog merenja (${GROW.g.fmt(pw.v)}, ${dM(pw.t)}).`);}
+      if(ph&&cm<ph.v-0.5)warn.push(`Visina je manja nego na prethodnom merenju (${GROW.cm.fmt(ph.v)}, ${dM(ph.t)}).`);
+      const after=k=>mSeries(k).find(p=>p.id!==(e&&e.id)&&p.t>t),nxw=g!=null&&after('g'),nxh=cm!=null&&after('cm'); // naknadni unos: i sledeće merenje
+      if(nxw){const pct=Math.abs(nxw.v-g)/g*100,days=Math.round((startOfDay(nxw.t)-ds)/DAY);
+        if((pct>25&&days<=14)||nxw.v<g*0.9)warn.push(`Težina se razlikuje ${nf(pct,0)} % od sledećeg merenja (${GROW.g.fmt(nxw.v)}, ${dM(nxw.t)}).`);}
+      if(nxh&&cm>nxh.v+0.5)warn.push(`Visina je veća nego na sledećem merenju (${GROW.cm.fmt(nxh.v)}, ${dM(nxh.t)}).`);
+      if(warn.length){armed=true;hintEl.textContent=warn.join(' ')+' Ako je tačno, dodirnite „Ipak sačuvaj".';hintEl.classList.add('warn');ok.textContent='Ipak sačuvaj';return;}
+    }
+    const rec={id:e?e.id:uid(),type:'measure',t};if(g!=null)rec.g=g;if(cm!=null)rec.cm=cm;
+    closeSheet();
+    if(e){saveEv(rec);toast('Sačuvano');}
+    else{addEv(rec);toast(`📏 Merenje upisano: ${mText(rec)}`,()=>removeEv(rec.id));}
+  };
+  if(del)del.onclick=()=>{
+    if(!del.classList.contains('arm')){del.classList.add('arm');del.textContent='Sigurno obriši?';return;}
+    closeSheet();const copy={...e};removeEv(e.id);toast('Merenje obrisano',()=>addEv(copy));
+  };
+}
+$('#mAdd').onclick=()=>measureSheet();
+
+function growTile(k,S){
+  const G=GROW[k],p=S[S.length-1];
+  if(!p)return `<div class="kpi"><div class="k">${G.name}</div><div class="v">—</div><div class="d">nema merenja</div></div>`;
+  const nw=s=>s.split(' · ').map(x=>`<span class="nw">${x}</span>`).join(' · '); // prelom reda samo kod tačke-razdelnika
+  let h=`<div class="kpi"><div class="k">${G.name} · ${dM(p.t)}</div><div class="v">${G.fmt(p.v)}</div>`;
+  h+=p.prev?`<div class="d"><b class="${p.d<0?'dn':'up'}">${nw(mChange(k,p))}</b></div><div class="d">${nw(mSpan(k,p))}</div>`:'<div class="d">prvo merenje</div>';
+  if(S.length>2){const f=S[0],d=p.v-f.v;h+=`<div class="d">${nw(`od ${dM(f.t)}: ${G.dfmt(d)} · ${sg(d)}${nf(Math.abs(d)/f.v*100,1)} %`)}</div>`;}
+  return h+'</div>';
+}
+
+// Linijski grafikon sa stvarnom vremenskom osom (merenja nisu u jednakim razmacima)
+const gSel={};
+function niceStep(r){const p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p;}
+function lineChart(k,el,cap,S){
+  const G=GROW[k];
+  if(!S.length){el.innerHTML='<p class="none">Još nema merenja</p>';cap.textContent='';return;}
+  const sel=S.find(p=>p.id===gSel[k]);
+  cap.textContent=sel?mCap(k,sel):'Dodirni tačku za detalje';
+  const W=340,PW=300,H=160,top=20,bot=24,xa=10,xb=PW-10;
+  const vs=S.map(p=>G.chart(p.v)),mn=Math.min(...vs),mx=Math.max(...vs);
+  const step=niceStep(((mx-mn)||mx*0.1)/3);
+  const lo=Math.floor(mn/step)*step;let hi=Math.ceil(mx/step)*step;if(hi<=lo)hi=lo+step;
+  const n=Math.round((hi-lo)/step),ta=S[0].t,tb=S[S.length-1].t;
+  const X=t=>tb>ta?xa+(xb-xa)*(t-ta)/(tb-ta):(xa+xb)/2,Y=v=>top+(H-top-bot)*(1-(v-lo)/(hi-lo));
+  const r1=v=>Math.round(v*10)/10,ax=v=>String(Math.round(v*100)/100).replace('.',',');
+  const col=getComputedStyle(document.documentElement).getPropertyValue(G.color).trim();
+  let g='';
+  for(let i=0;i<=n;i++){const v=lo+i*step,y=r1(Y(v));g+=`<line class="grid" x1="0" x2="${PW}" y1="${y}" y2="${y}"/><text x="${W}" y="${y+4}" text-anchor="end">${ax(v)}${i===n?' '+G.unit:''}</text>`;}
+  const ticks=tb>ta?[0,1/3,2/3,1].map(f=>ta+(tb-ta)*f):[ta];let lastLbl='';
+  ticks.forEach((t,i)=>{const l=dShort(t);if(l===lastLbl)return;lastLbl=l;
+    g+=`<text x="${r1(X(t))}" y="${H-6}" text-anchor="${ticks.length===1?'middle':i===0?'start':i===ticks.length-1?'end':'middle'}">${l}</text>`;});
+  const pt=S.map((p,i)=>({x:r1(X(p.t)),y:r1(Y(vs[i]))}));
+  if(S.length>1)g+=`<polyline fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${pt.map(q=>q.x+','+q.y).join(' ')}"/>`;
+  S.forEach((p,i)=>{const {x,y}=pt[i],on=p===sel;
+    g+=`<circle cx="${x}" cy="${y}" r="${on?6.5:4}" fill="${col}" stroke="var(--card)" stroke-width="2"/>`;
+    if(on||(!sel&&i===S.length-1))g+=`<text class="val" x="${x}" y="${y-10}" text-anchor="${x>PW-40?'end':x<40?'start':'middle'}">${nf(vs[i],G.dec)}</text>`;});
+  pt.forEach((q,i)=>{g+=`<circle cx="${q.x}" cy="${q.y}" r="15" fill="transparent" data-i="${i}"/>`;});
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${G.name} kroz vreme">${g}</svg>`;
+  el.querySelector('svg').onclick=ev=>{const c=ev.target.closest('[data-i]');if(!c)return;gSel[k]=S[+c.getAttribute('data-i')].id;lineChart(k,el,cap,S);};
+}
+
+function renderGrowth(){
+  const S={g:mSeries('g'),cm:mSeries('cm')},ms=measures();
+  $('#gKpis').innerHTML=growTile('g',S.g)+growTile('cm',S.cm);
+  $('#gNote').textContent=!ms.length?'Upišite prvo merenje — za početak težinu i dužinu na rođenju.'
+    :'Promena je u odnosu na prethodno merenje. Procenat zavisi od razmaka između merenja, zato uz njega stoji i brzina rasta.'
+      +(hasCloud()&&!CLOUD_MEASURE?' Merenja su za sada samo na ovom telefonu i u rezervnoj kopiji — još se ne šalju u Google tabelu.':'');
+  lineChart('g',$('#chW'),$('#capW'),S.g);lineChart('cm',$('#chH'),$('#capH'),S.cm);
+  const by={g:new Map(S.g.map(p=>[p.id,p])),cm:new Map(S.cm.map(p=>[p.id,p]))};
+  const cell=(k,p)=>!p?'—':`<b>${GROW[k].fmt(p.v)}</b>`+(p.prev?`<small>${mChange(k,p)}</small><small>${mSpan(k,p)}</small>`:'');
+  $('#gTbl').innerHTML=ms.length?ms.slice().reverse().map(e=>`<tr data-id="${esc(e.id)}"><td>${dM(e.t)}</td><td>${cell('g',by.g.get(e.id))}</td><td>${cell('cm',by.cm.get(e.id))}</td></tr>`).join('')
+    :'<tr><td colspan="3" class="empty">Još nema merenja</td></tr>';
+}
+
+$('#exGrowth').onclick=()=>{
+  const ms=measures();if(!ms.length)return toast('Nema merenja');
+  const by={g:new Map(mSeries('g').map(p=>[p.id,p])),cm:new Map(mSeries('cm').map(p=>[p.id,p]))};
+  const rows=[['Datum','Tezina (kg)','Promena tezine (g)','Promena tezine (%)','g/dan','Visina (cm)','Promena visine (cm)','Promena visine (%)','cm/mesec']];
+  for(const e of ms){
+    const w=by.g.get(e.id),h=by.cm.get(e.id),dw=w&&w.prev,dh=h&&h.prev;
+    rows.push([fmtDT(e.t).slice(0,10),
+      w?nf(w.v/1000,2):'',dw?Math.round(w.d):'',dw?nf(w.pct,1):'',dw&&w.days>0?Math.round(w.d/w.days):'',
+      h?nf(h.v,1):'',dh?nf(h.d,1):'',dh?nf(h.pct,1):'',dh&&h.days>=7?nf(h.d/h.days*30,1):'']);
+  }
+  shareFile(`relja-merenja-${stamp()}.csv`,'﻿'+rows.map(r=>r.join(';')).join('\r\n'),'text/csv');
+};
 
 /* ---------- DNEVNIK ---------- */
 function renderLog(now){
@@ -618,14 +813,17 @@ function shareFile(name,text,mime){
 }
 const stamp=()=>{const d=new Date();return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;};
 $('#exCsv').onclick=()=>{
-  const rows=[['Tip','Pocetak','Kraj','Trajanje (min)','Razmak od prethodnog podoja (min)']];const pm=prevFeedMap();
-  for(const e of events){if(e.type==='poop'){rows.push(['Kakio',fmtDT(e.t),'','','']);continue;}if(e.type==='feed'){const p=pm[e.id];rows.push(['Podoj',fmtDT(e.t),'','',p?Math.round((e.t-p.t)/MIN):'']);}
-    else rows.push(['Spavanje',fmtDT(e.start),e.end!=null?fmtDT(e.end):'',e.end!=null?Math.round((e.end-e.start)/MIN):'','']);}
+  const rows=[['Tip','Pocetak','Kraj','Trajanje (min)','Razmak od prethodnog podoja (min)','Tezina (kg)','Visina (cm)']];const pm=prevFeedMap();
+  for(const e of events){
+    if(e.type==='measure')rows.push(['Merenje',fmtDT(e.t),'','','',pos(e.g)?nf(e.g/1000,2):'',pos(e.cm)?nf(e.cm,1):'']);
+    else if(e.type==='poop')rows.push(['Kakio',fmtDT(e.t),'','','','','']);
+    else if(e.type==='feed'){const p=pm[e.id];rows.push(['Podoj',fmtDT(e.t),'','',p?Math.round((e.t-p.t)/MIN):'','','']);}
+    else rows.push(['Spavanje',fmtDT(e.start),e.end!=null?fmtDT(e.end):'',e.end!=null?Math.round((e.end-e.start)/MIN):'','','','']);}
   shareFile(`relja-zapisi-${stamp()}.csv`,'﻿'+rows.map(r=>r.join(';')).join('\r\n'),'text/csv');
 };
 $('#exDays').onclick=()=>{
-  if(!events.length)return toast('Nema podataka');
-  const now=Date.now(),first=startOfDay(Math.min(...events.map(tOf)));const n=Math.round((startOfDay(now)-first)/(24*HOUR))+1;
+  const evs=events.filter(e=>e.type!=='measure');if(!evs.length)return toast('Nema podataka'); // merenja ne pomeraju početak dnevne statistike
+  const now=Date.now(),first=startOfDay(Math.min(...evs.map(tOf)));const n=Math.round((startOfDay(now)-first)/(24*HOUR))+1;
   const rows=[['Datum','Broj podoja','Prosecan razmak (min)','Najduzi razmak (min)','San ukupno (min)','Broj spavanja','Najduzi san (min)','Budan ukupno (min)','Prosecan budan prozor (min)','Najduzi budan prozor (min)','Kakio (broj)']];
   const m=v=>v==null?'':Math.round(v/MIN);
   for(const d of statsRange(n,now))rows.push([dShort(d.ds)+new Date(d.ds).getFullYear()+'.',d.feeds,m(d.avgGap),m(d.maxGap),m(d.sleepMs),d.naps,m(d.longest),m(d.wakeTotal||null),m(d.avgWake),m(d.maxWake),d.poops]);
@@ -638,7 +836,7 @@ $('#imFile').onchange=async ev=>{
   try{const data=JSON.parse(await f.text());const list=(Array.isArray(data)?data:data.events||[]).filter(valid);
     if(!list.length)return toast('U fajlu nema zapisa');
     const ids=new Set(events.map(e=>e.id));const add=list.filter(e=>!ids.has(e.id));
-    events.push(...add);sortEv();render();await store.putMany(add);add.forEach(e=>queue.push({op:'put',ev:{...e}}));saveQueue();sync();toast(`Vraćeno ${add.length} zapisa`);
+    events.push(...add);sortEv();render();await store.putMany(add);add.filter(cloudOk).forEach(e=>queue.push({op:'put',ev:{...e}}));saveQueue();sync();toast(`Vraćeno ${add.length} zapisa`);
   }catch(e){toast('Fajl nije ispravna rezervna kopija');}
 };
 
@@ -648,7 +846,7 @@ document.querySelector('nav.tabs').onclick=ev=>{const b=ev.target.closest('butto
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='v-'+view));
   if(view==='log')logDay=Math.min(logDay,startOfDay(Date.now()));window.scrollTo(0,0);render();};
 
-function render(){const now=Date.now();WW={};for(const w of wakeWindows())WW[w.before]=w.len;renderHome(now);if(view==='log')renderLog(now);if(view==='stats')renderStats(now);}
+function render(){const now=Date.now();WW={};for(const w of wakeWindows())WW[w.before]=w.len;renderHome(now);if(view==='log')renderLog(now);if(view==='stats')renderStats(now);if(view==='growth')renderGrowth();}
 
 (async()=>{
   await store.init();events=await store.all();sortEv();render();renderSync();sync();
