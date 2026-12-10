@@ -54,6 +54,13 @@ class App {
     await this.settle();
   }
 
+  // „Sinhronizuj sada" iz panela Google tabele.
+  async syncNow() {
+    this.click('#syncBtn');
+    this.click('#kSync');
+    await this.settle(700);
+  }
+
   close() {
     this.w.close();
     assert.deepEqual(this.errors.map(e => String((e.cause && e.cause.stack) || e.message || e)), [], 'Greška u skripti aplikacije');
