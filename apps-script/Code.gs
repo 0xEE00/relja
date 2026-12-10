@@ -27,8 +27,10 @@ function sheet_() {
     s.getRange(1, 1, 1, NCOL).setValues([HEAD]).setFontWeight('bold');
     s.setFrozenRows(1);
     s.getRange('C:D').setNumberFormat('dd.MM.yyyy HH:mm');
-  } else if (s.getLastColumn() < NCOL) {
-    s.getRange(1, 1, 1, NCOL).setValues([HEAD]).setFontWeight('bold'); // tabela iz starije verzije: dopuni zaglavlje
+  } else {
+    // Tabela iz starije verzije: dopuni zaglavlje kolona I i J, ali samo ako su prazne.
+    const extra = s.getRange(1, 9, 1, NCOL - 8);
+    if (extra.getValues()[0].every(v => v === '')) extra.setValues([HEAD.slice(8)]).setFontWeight('bold');
   }
   return s;
 }

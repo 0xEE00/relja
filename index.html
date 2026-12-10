@@ -349,7 +349,7 @@ let cloudMeasure=lsGet('relja-cloud-m')==='1';
 const cloudOk=e=>e.type!=='measure'||cloudMeasure;
 
 async function addEv(e){events.push(e);sortEv();render();await store.put(e);if(cloudOk(e))qPush({op:'put',ev:{...e}});}
-async function removeEv(id){const old=events.find(e=>e.id===id);events=events.filter(e=>e.id!==id);render();await store.del(id);if(!old||cloudOk(old))qPush({op:'del',id});}
+async function removeEv(id){events=events.filter(e=>e.id!==id);render();await store.del(id);qPush({op:'del',id});} // i za merenja: skripta nepoznat id preskače
 async function saveEv(e){const i=events.findIndex(x=>x.id===e.id);if(i>=0)events[i]=e;else events.push(e);
   sortEv();render();await store.put(e);if(cloudOk(e))qPush({op:'put',ev:{...e}});}
 
@@ -363,14 +363,15 @@ let KEY=readKey();
 let queue=(()=>{try{const q=JSON.parse(lsGet('relja-queue')||'[]');return Array.isArray(q)?q:[];}catch(e){return [];}})();
 const saveQueue=()=>lsSet('relja-queue',JSON.stringify(queue));
 function qPush(op){queue.push(op);saveQueue();sync();}
-let syncing=false,syncAgain=false,syncState='local',lastSync=Number(lsGet('relja-last-sync'))||0;
+let syncErr='',syncing=false,syncAgain=false,syncState='local',lastSync=Number(lsGet('relja-last-sync'))||0;
 const hasCloud=()=>!!(KEY&&API.startsWith('https://'));
 function setSync(s){syncState=s;renderSync();}
 function renderSync(){
   const b=$('#syncBtn');if(!b)return;
   const txt={ok:'☁️ Sačuvano u tabeli',busy:queue.length?'☁️ Šaljem…':'☁️ Povezujem…',pending:`⏳ Čeka slanje (${queue.length})`,
     offline:`📴 Bez interneta · čeka ${queue.length}`,err:queue.length?`⏳ Čeka slanje (${queue.length}) · na telefonu je`:'☁️ Tabela trenutno nedostupna',local:'⚠️ Nije povezano — dodirni'}[syncState];
-  b.textContent=syncState==='pending'&&!queue.length?txt.replace(/\(.*\)/,''):txt;
+  const cfg=syncState==='err'&&{setup:'⚠️ Skripta tabele nije podešena',key:'⚠️ Porodični kod nije ispravan'}[syncErr]; // greška podešavanja, ne veze
+  b.textContent=cfg||(syncState==='pending'&&!queue.length?txt.replace(/\(.*\)/,''):txt);
   b.classList.toggle('warn',syncState==='err'||syncState==='local'||(syncState==='offline'&&queue.length>0));
 }
 async function sync(){
@@ -389,7 +390,7 @@ async function sync(){
     await applyServer(Array.isArray(j.events)?j.events:[]);
     lastSync=Date.now();lsSet('relja-last-sync',String(lastSync));
     setSync(queue.length?'pending':'ok');
-  }catch(e){setSync(navigator.onLine===false?'offline':'err');}
+  }catch(e){syncErr=e&&e.message||'';setSync(navigator.onLine===false?'offline':'err');}
   finally{clearTimeout(tmr);syncing=false;if(syncAgain){syncAgain=false;setTimeout(sync,300);}}
 }
 const latePushed=new Set(); // merenja koja su naknadno poslata tabeli u ovom pokretanju aplikacije

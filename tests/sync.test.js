@@ -141,6 +141,58 @@ test('6. Podoj, san i kakanje se preko nove skripte sinhronizuju kao i do sada',
   has(list, 'Kakio');
 });
 
+test('6. Starija aplikacija sa novom skriptom: zapisi zadržavaju isti oblik', () => {
+  const server = createServer();
+  const k = KEY;
+  // Zahtevi kakve šalje aplikacija koja ne zna za merenja.
+  server.post(JSON.stringify({ k, ops: [
+    { op: 'put', ev: { id: 'f1', type: 'feed', t: 2000 } },
+    { op: 'put', ev: { id: 's1', type: 'sleep', start: 1000, end: null } },
+    { op: 'put', ev: { id: 'm1', type: 'measure', t: 1500, g: 6840 } },
+  ] }));
+  assert.deepEqual(server.get(k).events, [
+    { id: 's1', type: 'sleep', start: 1000, end: null },
+    { id: 'm1', type: 'measure', t: 1500, g: 6840 },
+    { id: 'f1', type: 'feed', t: 2000 },
+  ]);
+  server.post(JSON.stringify({ k, ops: [{ op: 'put', ev: { id: 's1', type: 'sleep', start: 1000, end: 4000 } }, { op: 'del', id: 'f1' }] }));
+  assert.deepEqual(server.get(k).events.filter(e => e.type !== 'measure'), [{ id: 's1', type: 'sleep', start: 1000, end: 4000 }]);
+});
+
+test('3. Ručno dodata kolona u tabeli se ne prepisuje zaglavljem merenja', async t => {
+  const server = createServer();
+  seedOldSheet(server, new Date(2026, 11, 10, 8, 0).getTime());
+  server.sheet.rows[0][8] = 'Napomena';
+  await phone(t, server);
+  assert.equal(server.header()[8], 'Napomena');
+});
+
+test('2. Brisanje merenja stiže u tabelu i kada je uneto dok skripta nije javljala verziju', async t => {
+  const server = createServer();
+  const a = await phone(t, server);
+  await a.addMeasure({ kg: '6,84' });
+  await a.settle(ROUND);
+  assert.equal(server.dataRows('Merenje').length, 1);
+  // Isti telefon, ali se ponaša kao da skripta još nije javila da podržava merenja.
+  const b = await phone(t, server, { ...a.storage(), 'relja-cloud-m': '0' });
+  b.tab('growth');
+  b.click(b.rows()[0]);
+  b.click('#mDel');
+  b.click('#mDel');
+  await b.settle(ROUND);
+  assert.equal(server.dataRows('Merenje').length, 0);
+});
+
+test('7. Pogrešno podešena skripta se jasno vidi u statusu aplikacije', async t => {
+  const unset = createServer({ props: {} });
+  const a = await phone(t, unset);
+  has(a.text('#syncBtn'), 'Skripta tabele nije podešena');
+  const wrong = await open({ storage: { 'relja-key': 'pogresankod' }, fetch: createServer().fetch });
+  t.after(() => wrong.close());
+  await wrong.settle(ROUND);
+  has(wrong.text('#syncBtn'), 'Porodični kod nije ispravan');
+});
+
 test('7. Skripta odbija pogrešan porodični kod, a u repou nema tajni', () => {
   const server = createServer();
   assert.deepEqual(server.get('pogresankod'), { ok: false, err: 'key' });
