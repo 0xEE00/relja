@@ -315,7 +315,7 @@ test('14. Rezervna kopija čuva i vraća merenja', async t => {
   has(fresh.text('#gKpis'), '6,84 kg');
 });
 
-test('15. Merenja se ne šalju u Google tabelu i sinhronizacija ih ne briše', async t => {
+test('15. Dok skripta tabele ne podržava merenja, ona se ne šalju i sinhronizacija ih ne briše', async t => {
   const calls = [];
   const fetch = async (url, opts = {}) => {
     calls.push(String(opts.body || url));
